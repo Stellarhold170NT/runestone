@@ -1,0 +1,18 @@
+{
+  "name": "runestone",
+  "version": "0.1.0",
+  "description": "OpenCode plugin: verbatim per-workspace session memory in .runestone/ with describe/search/query tools and an always-confirm prune tool.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.6.6",
+    "log-search": "https://github.com/vanguard-lint/log-search/archive/0d259be.tar.gz"
+  }
+}
