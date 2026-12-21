@@ -42,6 +42,18 @@ permission audit (`permission.asked` / `permission.replied`).
 Delta events (`*.delta`) are skipped; each ended event already carries the
 full snapshot.
 
+Scope is per plugin instance: `ctx.location` is where the instance loaded, and
+an event is recorded only when the event's own directory sits inside that
+root. OpenCode loads the plugin per project as sessions start there, so each
+workspace gets its own `.runestone/` store. Two consequences worth knowing:
+
+- A session that moves to another workspace (`session.move`) stops being
+  recorded in the old store, and the new workspace records it only once the
+  plugin has loaded there (start a session in it). Until then its events are
+  written nowhere.
+- `recorded_at` is the recording time, not the event's creation time: server
+  events carry no timestamp, so the journal stamps `Date.now()` at append.
+
 ## Tools
 
 - `runestone_describe` — paginated inventory of recorded event types; per-type field kinds and samples.
