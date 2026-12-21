@@ -5,9 +5,8 @@ session memory. All events of sessions that live inside the plugin's workspace
 are recorded into `<workspace>/.runestone/journal.sqlite`, and the agent gets
 four tools to read and maintain them.
 
-Storage is the `log-search` library (a verified port of Tardigrade's log
-library): one `events` table, FTS5 search, fail-explicit work limits. No LLM,
-no summarization, no cloud.
+Storage is the `log-search` library: one `events` table with FTS5 full-text
+search. No LLM, no summarization, no cloud.
 
 ## Install
 
@@ -15,6 +14,8 @@ Local plugin directory (recommended):
 
 ```sh
 git clone https://github.com/Stellarhold170NT/runestone .opencode/plugins/runestone
+cd .opencode/plugins/runestone
+bun install
 ```
 
 Or reference it in `opencode.jsonc`:
@@ -26,7 +27,7 @@ Or reference it in `opencode.jsonc`:
 }
 ```
 
-Dependencies install on first load. Requires Bun (OpenCode's runtime).
+With the config reference, OpenCode installs the dependencies on first load. Both paths require Bun, OpenCode's runtime.
 
 ## What it records
 
@@ -43,7 +44,7 @@ full snapshot.
 
 - `runestone_describe` — paginated inventory of recorded event types; per-type field kinds and samples.
 - `runestone_search` — SQLite FTS5 MATCH over the journal (phrases, AND/OR/NOT, prefix); hits carry journal positions.
-- `runestone_query` — one read-only SELECT over `events(position, recorded_at, type, event, record)`; writes, PRAGMAs, and shadow tables are rejected.
+- `runestone_query` — one read-only SELECT over `events(position, recorded_at, type, event, record)`; writes, PRAGMAs, and shadow tables are rejected. List sessions with `json_extract(event, '$.sessionID')`.
 - `runestone_prune` — deletes a position range. Always asks.
 
 ## Prune consent
@@ -53,16 +54,16 @@ carries over:
 
 1. First call returns the deletion count, a single-use confirmation token, and an instruction to ask the user. Nothing is deleted.
 2. After the user approves, the model calls again with the token. The token is memory-only, single-use, and expires in 5 minutes.
-3. OpenCode's permission prompt then gates the deletion. The plugin injects a session-scoped `ask` rule for action `runestone_prune` and proposes no saved patterns, so "Allow always" stores nothing — the next prune prompts again.
+3. OpenCode's permission prompt then gates the deletion. The plugin injects a session-scoped `ask` rule for action `runestone_prune` and proposes no saved patterns. "Allow always" therefore stores nothing, and the next prune prompts again.
 
 ## Development
 
 - `npm install` — dependencies.
-- `bun test` — 19 tests (Bun is required for tests: the journal dependency ships as TypeScript, and Node refuses type-stripping under `node_modules`).
+- `bun test` — 19 tests. Requires Bun: the journal dependency ships as TypeScript, and Node refuses type-stripping under `node_modules`.
 
 ## License
 
 MIT. The journal layer is `log-search`
 ([github.com/vanguard-lint/log-search](https://github.com/vanguard-lint/log-search)),
-itself a verified port of `clavia-labs/tardigrade@13214a5` — see its
+derived from `clavia-labs/tardigrade@13214a5` — see its
 `LICENSE.tardigrade`.
