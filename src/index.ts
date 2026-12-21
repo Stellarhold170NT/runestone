@@ -122,11 +122,11 @@ export default Plugin.define({
 
       editor.add({
         name: "describe",
-        description: "Inventory the runestone journal: event types, observed field kinds, and sample records. Omit type for a paginated overview; continue with nextCursor. Use a type from the overview to inspect its fields and samples.",
+        description: "Inventory of the runestone journal, observed from the recorded rows. Without arguments: a paginated list of event types with observed counts — `fields` and `samples` are empty in this mode BY DESIGN; they are only collected when you pass `type`. `declared: false` and empty `schemas` are normal: runestone records raw events and never declares schemas. Never conclude that a field is absent from the overview alone; pass the type to see its field kinds and samples, or read a full event with runestone_query.",
         input: {
           type: "object",
           properties: {
-            type: { type: "string", description: "Event type to inspect, e.g. session.tool.success. Omit for the paginated inventory." },
+            type: { type: "string", description: "Event type to inspect, e.g. session.tool.success. Omit for the paginated overview (counts only)." },
             cursor: { type: "integer", minimum: 0, description: "Pagination cursor from a previous describe." },
             limit: { type: "integer", minimum: 1, description: "Types per page." },
           },
@@ -175,7 +175,7 @@ export default Plugin.define({
 
       editor.add({
         name: "query",
-        description: "Execute one read-only SQLite SELECT over the journal. Columns: position, recorded_at, type, event (the event JSON with .type, .sessionID, .data), record (the envelope). Only the events table is readable; PRAGMAs and writes are rejected. Run runestone_describe first to learn the recorded shapes before building predicates.",
+        description: "Execute one read-only SQLite SELECT over the journal. Columns: position, recorded_at, type, event (the event JSON with .type, .id, .sessionID, .data), record (the envelope). Only the events table is readable; PRAGMAs and writes are rejected. Run runestone_describe first to learn the recorded shapes before building predicates. When checking whether a field exists, select the full event column — do not shorten it with substr: the cut lands exactly where the field you are looking for would be.",
         input: {
           type: "object",
           properties: {
