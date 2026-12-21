@@ -7,7 +7,7 @@
 import { createLogSearch, openLogJournal, type SearchInput } from "log-search"
 
 export interface RunestoneJournal {
-  readonly append: (event: unknown, recordedAt?: number | null) => number
+  readonly append: (event: unknown, options?: { readonly recordedAt?: number | null; readonly record?: unknown }) => number
   readonly position: () => number
   readonly describe: ReturnType<typeof createLogSearch>["describe"]
   readonly search: (input: SearchInput) => ReturnType<ReturnType<typeof createLogSearch>["search"]>

@@ -1,6 +1,6 @@
 import { describe, test } from "node:test"
 import assert from "node:assert/strict"
-import { collectible, eventLocation, eventSessionID, journalEvent } from "../src/collect.ts"
+import { collectible, EventDedupe, eventLocation, eventSessionID, journalEvent } from "../src/collect.ts"
 
 describe("collectible", () => {
   test("records lifecycle, text, tool, usage, and permission audit events", () => {
@@ -44,7 +44,31 @@ describe("event extractors", () => {
   })
 
   test("journalEvent shapes the domain event for the log-search indexer", () => {
-    const domain = journalEvent({ type: "session.tool.success", created: 123, data: { sessionID: "ses_a", id: "t1" } })
-    assert.deepEqual(domain, { type: "session.tool.success", sessionID: "ses_a", data: { sessionID: "ses_a", id: "t1" } })
+    const domain = journalEvent({ id: "evt_1", type: "session.tool.success", created: 123, data: { sessionID: "ses_a", id: "t1" } })
+    assert.deepEqual(domain, { type: "session.tool.success", id: "evt_1", sessionID: "ses_a", data: { sessionID: "ses_a", id: "t1" } })
+  })
+})
+
+describe("EventDedupe", () => {
+  test("first sighting is not a duplicate, second is", () => {
+    const dedupe = new EventDedupe()
+    assert.equal(dedupe.duplicate("a"), false)
+    assert.equal(dedupe.duplicate("a"), true)
+    assert.equal(dedupe.duplicate("b"), false)
+  })
+
+  test("events without an id are never treated as duplicates", () => {
+    const dedupe = new EventDedupe()
+    assert.equal(dedupe.duplicate(null), false)
+    assert.equal(dedupe.duplicate(null), false)
+  })
+
+  test("capacity is FIFO: the oldest id is forgotten first", () => {
+    const dedupe = new EventDedupe(2)
+    dedupe.duplicate("a")
+    dedupe.duplicate("b")
+    assert.equal(dedupe.duplicate("c"), false)
+    assert.equal(dedupe.duplicate("a"), false)
+    assert.equal(dedupe.duplicate("c"), true)
   })
 })

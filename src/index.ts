@@ -17,7 +17,7 @@ import { join } from "node:path"
 import { mkdirSync } from "node:fs"
 import { Plugin } from "@opencode/plugin"
 import { ConfirmRegistry } from "./confirm.ts"
-import { COLLECTIBLE, eventLocation, eventSessionID, journalEvent, type ServerEvent } from "./collect.ts"
+import { COLLECTIBLE, EventDedupe, eventLocation, eventSessionID, journalEvent, type ServerEvent } from "./collect.ts"
 import { openRunestoneJournal, type RunestoneJournal } from "./journal.ts"
 import { isInside } from "./scope.ts"
 
@@ -35,10 +35,24 @@ export default Plugin.define({
   id: "runestone",
   async setup(ctx) {
     const root = ctx.location.project?.canonical ?? ctx.location.directory
+
+    // One plugin instance per workspace: a double load (local directory plus
+    // config reference) would register a second event pump, a second set of
+    // tools, and a second system-prompt hook. globalThis survives duplicate
+    // module loads within one process.
+    const global = globalThis as { __runestone_instances?: Map<string, true> }
+    if (!global.__runestone_instances) global.__runestone_instances = new Map()
+    if (global.__runestone_instances.has(root)) {
+      console.error("[runestone] already active for this workspace; ignoring duplicate load")
+      return () => {}
+    }
+    global.__runestone_instances.set(root, true)
+
     const directory = join(root, ".runestone")
     mkdirSync(directory, { recursive: true })
     const journal: RunestoneJournal = openRunestoneJournal(join(directory, "journal.sqlite"))
     const confirm = new ConfirmRegistry()
+    const dedupe = new EventDedupe()
     // Learned session locations: session events carry one; tool and message
     // events only carry a sessionID, which is resolved through this cache.
     const sessionDirs = new Map<string, string>()
@@ -58,6 +72,7 @@ export default Plugin.define({
         for await (const raw of ctx.event.subscribe({ signal: controller.signal })) {
           const event = raw as unknown as ServerEvent
           if (!COLLECTIBLE.has(event.type)) continue
+          if (dedupe.duplicate(event.id ?? null)) continue
           const sessionID = eventSessionID(event)
           const location = eventLocation(event)
           if (event.type === "session.created") {
@@ -78,7 +93,7 @@ export default Plugin.define({
           if (!inScope(sessionID, location)) continue
           // Server events carry no creation timestamp, so the journal falls
           // back to the recording time; recorded_at stays queryable.
-          journal.append(journalEvent(event), event.created ?? Date.now())
+          journal.append(journalEvent(event), { recordedAt: event.created ?? Date.now() })
         }
       } catch (error) {
         if (!controller.signal.aborted) console.error("[runestone] event loop stopped:", error)
@@ -232,6 +247,7 @@ export default Plugin.define({
     })
 
     return () => {
+      global.__runestone_instances?.delete(root)
       controller.abort()
       journal.close()
     }

@@ -28,6 +28,7 @@ export const COLLECTIBLE: ReadonlySet<string> = new Set([
 ])
 
 export interface ServerEvent {
+  readonly id?: string
   readonly type: string
   readonly created?: number
   readonly location?: { readonly directory?: string }
@@ -54,7 +55,28 @@ export function eventLocation(event: ServerEvent): string | null {
 
 // journalEvent is the domain event appended to the log-search journal: the
 // BFS string indexer in log-search walks `data`, so titles, text, tool names,
-// and tool inputs become searchable.
-export function journalEvent(event: ServerEvent): { type: string; sessionID: string | null; data: Record<string, unknown> } {
-  return { type: event.type, sessionID: eventSessionID(event), data: event.data ?? {} }
+// and tool inputs become searchable. The server event id is kept on top so
+// duplicates can be recognized later.
+export function journalEvent(event: ServerEvent): { type: string; id: string | null; sessionID: string | null; data: Record<string, unknown> } {
+  return { type: event.type, id: event.id ?? null, sessionID: eventSessionID(event), data: event.data ?? {} }
+}
+
+// Bounded FIFO filter over server event ids. OpenCode can deliver the same
+// event twice (for example when the plugin is loaded twice); a duplicate must
+// not occupy two journal rows.
+export class EventDedupe {
+  private readonly seen = new Set<string>()
+
+  constructor(private readonly capacity = 8192) {}
+
+  duplicate(id: string | null): boolean {
+    if (id === null) return false
+    if (this.seen.has(id)) return true
+    if (this.seen.size >= this.capacity) {
+      const oldest = this.seen.values().next().value
+      if (oldest !== undefined) this.seen.delete(oldest)
+    }
+    this.seen.add(id)
+    return false
+  }
 }
