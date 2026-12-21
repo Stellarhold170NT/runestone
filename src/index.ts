@@ -84,10 +84,23 @@ export default Plugin.define({
     })()
     void pump
 
+    // One system-prompt line for in-workspace sessions, so the agent reaches
+    // for its recorded history unprompted. Scope check uses the same learned
+    // session locations as collection; a session the pump has not seen (for
+    // example one created before plugin load) gets no line and keeps working.
+    await ctx.session.hook("context", (event) => {
+      const dir = sessionDirs.get(event.sessionID)
+      if (dir === undefined || !isInside(root, dir)) return
+      event.system.push({
+        type: "text",
+        text: "Use the runestone log tools to find relevant information in your event history. Every result carries `session`, your current sessionID: filter on it to read this session's own history, or ignore it to read every session of the workspace.",
+      })
+    })
+
     await ctx.tool.transform((editor) => {
       editor.namespace({
         name: "runestone",
-        description: "Verbatim memory of past OpenCode sessions in this workspace, stored in .runestone/journal.sqlite. Start with runestone_describe to see what is recorded, narrow down with runestone_search, and read complete events with runestone_query. runestone_prune deletes entries and always requires explicit user approval.",
+        description: "Verbatim memory of past OpenCode sessions in this workspace, stored in .runestone/journal.sqlite. Start with runestone_describe to see what is recorded, narrow down with runestone_search, and read complete events with runestone_query. runestone_prune deletes entries and always requires explicit user approval. Every describe, search, and query result carries `session`: your current sessionID. Filter on it to read this session's own history, or ignore it to read every session of the workspace.",
       })
 
       editor.add({
@@ -103,13 +116,13 @@ export default Plugin.define({
           additionalProperties: false,
         },
         options: { namespace: "runestone" },
-        execute: async (input: ToolInput) => {
+        execute: async (input: ToolInput, context) => {
           const result = journal.describe({
             type: str(input.type),
             cursor: int(input.cursor),
             limit: int(input.limit),
           })
-          return { content: JSON.stringify(result) }
+          return { content: JSON.stringify({ session: context.sessionID, ...result }) }
         },
       })
 
@@ -129,7 +142,7 @@ export default Plugin.define({
           additionalProperties: false,
         },
         options: { namespace: "runestone" },
-        execute: async (input: ToolInput) => {
+        execute: async (input: ToolInput, context) => {
           const query = str(input.query)
           if (query === null) throw new Error("runestone_search requires a non-empty query")
           const result = journal.search({
@@ -139,7 +152,7 @@ export default Plugin.define({
             through: int(input.through),
             limit: int(input.limit),
           })
-          return { content: JSON.stringify(result) }
+          return { content: JSON.stringify({ session: context.sessionID, ...result }) }
         },
       })
 
@@ -157,11 +170,11 @@ export default Plugin.define({
           additionalProperties: false,
         },
         options: { namespace: "runestone" },
-        execute: async (input: ToolInput) => {
+        execute: async (input: ToolInput, context) => {
           const sql = str(input.sql)
           if (sql === null) throw new Error("runestone_query requires a non-empty sql string")
           const result = journal.query({ sql, from: int(input.from), through: int(input.through) })
-          return { content: JSON.stringify(result) }
+          return { content: JSON.stringify({ session: context.sessionID, ...result }) }
         },
       })
 

@@ -47,6 +47,10 @@ full snapshot.
 - `runestone_query` — one read-only SELECT over `events(position, recorded_at, type, event, record)`; writes, PRAGMAs, and shadow tables are rejected. List sessions with `json_extract(event, '$.sessionID')`.
 - `runestone_prune` — deletes a position range. Always asks.
 
+Every describe, search, and query result carries `session`: the caller's
+current sessionID. Filter on it to read the current session's own history, or
+ignore it to read every session of the workspace.
+
 ## Prune consent
 
 `runestone_prune` never deletes on a single call, and a past approval never
@@ -57,6 +61,11 @@ carries over:
 3. OpenCode's permission prompt then gates the deletion. The plugin injects a session-scoped `ask` rule for action `runestone_prune` and proposes no saved patterns. "Allow always" therefore stores nothing, and the next prune prompts again.
 
 ## Development
+
+The plugin injects one line into the system prompt of every in-workspace
+session (via a `context` hook): "Use the runestone log tools to find relevant
+information in your event history." No `AGENTS.md` entry is needed. Sessions
+created before the plugin loaded get the tools but not the line.
 
 - `npm install` — dependencies.
 - `bun test` — 19 tests. Requires Bun: the journal dependency ships as TypeScript, and Node refuses type-stripping under `node_modules`.
