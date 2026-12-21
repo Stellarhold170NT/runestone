@@ -8,6 +8,8 @@ describe("collectible", () => {
       "session.created",
       "session.idle",
       "session.execution.failed",
+      "session.inbox.enqueued",
+      "session.inbox.delivered",
       "session.text.ended",
       "session.tool.called",
       "session.tool.success",

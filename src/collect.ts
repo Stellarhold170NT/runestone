@@ -12,6 +12,9 @@ export const COLLECTIBLE: ReadonlySet<string> = new Set([
   "session.execution.succeeded",
   "session.execution.failed",
   "session.forked",
+  // enqueued carries the full inbox item (prompt text, attachments, delivery
+  // mode); delivered is the bodyless delivery pointer.
+  "session.inbox.enqueued",
   "session.inbox.delivered",
   "session.text.started",
   "session.text.ended",

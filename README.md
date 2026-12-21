@@ -33,8 +33,9 @@ With the config reference, OpenCode installs the dependencies on first load. Bot
 
 One row per server event, only for sessions whose directory is inside the
 plugin's workspace. Recorded: session lifecycle (created, renamed, idle,
-execution started/succeeded/failed, forked), prompt delivery events (message
-IDs; OpenCode does not include prompt bodies in these events), assistant text
+execution started/succeeded/failed, forked), prompt enqueued events (the full
+prompt body: user text, attachments, delivery mode; the later delivered event
+is a bodyless pointer), assistant text
 and reasoning events, tool calls with inputs and results, usage records, and the
 permission audit (`permission.asked` / `permission.replied`).
 
