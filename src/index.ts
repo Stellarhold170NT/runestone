@@ -76,7 +76,9 @@ export default Plugin.define({
             }
           }
           if (!inScope(sessionID, location)) continue
-          journal.append(journalEvent(event), event.created ?? null)
+          // Server events carry no creation timestamp, so the journal falls
+          // back to the recording time; recorded_at stays queryable.
+          journal.append(journalEvent(event), event.created ?? Date.now())
         }
       } catch (error) {
         if (!controller.signal.aborted) console.error("[runestone] event loop stopped:", error)
