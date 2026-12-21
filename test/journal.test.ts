@@ -51,6 +51,23 @@ describe("RunestoneJournal", () => {
     journal.close()
   })
 
+  test("describe with an omitted type returns the inventory, not a type lookup", () => {
+    const journal = openRunestoneJournal(join(dir, "journal.sqlite"))
+    journal.append({ type: "session.tool.success", sessionID: "s", data: { tool: "bash" } }, 1)
+    journal.append({ type: "session.text.ended", sessionID: "s", data: { text: "hi" } }, 2)
+
+    // the tool layer passes null when the caller omits `type`
+    const overview = journal.describe({ type: null })
+    assert.equal(overview.totalTypes, 2)
+    assert.equal(overview.nextCursor, null)
+    // omitted entirely behaves the same as null
+    assert.equal(journal.describe({}).totalTypes, 2)
+
+    // an explicit unknown type still fails loudly
+    assert.throws(() => journal.describe({ type: "no.such.type" }), /Unknown event type/)
+    journal.close()
+  })
+
   test("pruning everything leaves an empty, working journal", () => {
     const journal = openRunestoneJournal(join(dir, "journal.sqlite"))
     journal.append({ type: "tick", sessionID: "s", data: { word: "solo" } }, 1)

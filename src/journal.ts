@@ -24,7 +24,11 @@ export function openRunestoneJournal(path: string): RunestoneJournal {
   return {
     append: journal.append,
     position: journal.position,
-    describe: input => log.describe(input),
+    // describe's `type` must be undefined for the overview mode: log-search
+    // only maps "" to undefined, so a null (what the tool layer passes when
+    // the caller omits the parameter) would be treated as a requested event
+    // type and fail with "Unknown event type".
+    describe: input => log.describe({ ...input, type: input.type ?? undefined }),
     search: input => log.search(input),
     query: input => log.query(input),
     countRange: (from, to) => {

@@ -34,7 +34,7 @@ With the config reference, OpenCode installs the dependencies on first load. Bot
 One row per server event, only for sessions whose directory is inside the
 plugin's workspace. Recorded: session lifecycle (created, renamed, idle,
 execution started/succeeded/failed, forked), delivered prompts, assistant text
-and reasoning ends, tool calls with inputs and results, usage records, and the
+and reasoning events, tool calls with inputs and results, usage records, and the
 permission audit (`permission.asked` / `permission.replied`).
 
 Delta events (`*.delta`) are skipped; each ended event already carries the
@@ -68,7 +68,7 @@ information in your event history." No `AGENTS.md` entry is needed. Sessions
 created before the plugin loaded get the tools but not the line.
 
 - `npm install` — dependencies.
-- `bun test` — 19 tests. Requires Bun: the journal dependency ships as TypeScript, and Node refuses type-stripping under `node_modules`.
+- `bun test` - 20 tests. Requires Bun: the journal dependency ships as TypeScript, and Node refuses type-stripping under `node_modules`.
 
 ## License
 
